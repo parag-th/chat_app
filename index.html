@@ -399,6 +399,124 @@
   #modalSave{ background: var(--amber); color: #201404; }
 
 
+  /* ---- Modal ---- */
+  #renameOverlay{
+    display:none;
+    position:fixed;
+    inset:0;
+    background: rgba(10,12,16,0.6);
+    align-items:center;
+    justify-content:center;
+    z-index: 20;
+  }
+  #renameOverlay.show{ display:flex; }
+  #renameBox{
+    width: min(88vw, 340px);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+  }
+  #renameBox h3{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size: 1.05rem;
+    margin: 0 0 4px;
+  }
+  #renameBox .preview{
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-bottom: 14px;
+    max-height: 60px;
+    overflow:hidden;
+    text-overflow: ellipsis;
+  }
+  #renameBox input{
+    width:100%;
+    padding: 11px 13px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--bg-soft);
+    color: var(--text);
+    font-size: 0.92rem;
+    outline:none;
+    margin-bottom: 14px;
+  }
+  #renameBox input:focus{ border-color: var(--amber-dim); }
+  #renameBox .modalRow{
+    display:flex;
+    gap: 10px;
+  }
+  #renameBox .modalRow button{
+    flex:1;
+    padding: 11px 0;
+    border-radius: 9px;
+    border: none;
+    font-weight:600;
+    font-size: 0.88rem;
+    cursor:pointer;
+  }
+  #renameCancel{ background: var(--them); color: var(--text); }
+  #renameSave{ background: var(--amber); color: #201404; }
+
+  /* ---- Views, chat list, selection ---- */
+  .view{ flex:1; min-height:0; display:flex; flex-direction:column; }
+  #googleBtn{
+    background:#fff !important; color:#1f1f1f !important;
+    display:flex; align-items:center; justify-content:center; gap:10px;
+  }
+  #listBar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 10px 16px; gap:10px;
+  }
+  #listTitle{ font-size:0.78rem; font-weight:600; color:var(--muted); letter-spacing:0.04em; text-transform:uppercase; }
+  #listBar .barRight{ display:flex; align-items:center; gap:14px; }
+  .linkbtn{ background:none; border:none; color:var(--muted); font-size:0.8rem; cursor:pointer; padding:0; }
+  .linkbtn:hover{ color:var(--text); }
+  #newChatBtn{
+    width:28px; height:28px; border-radius:50%; border:none;
+    background:var(--amber); color:#201404; font-size:1.2rem; line-height:1;
+    font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0;
+  }
+  #chatList{ flex:1; overflow-y:auto; padding: 0 12px 12px; display:flex; flex-direction:column; gap:8px; }
+  .crow{
+    display:flex; align-items:center; gap:12px; cursor:pointer;
+    background:var(--card); border:1px solid var(--border);
+    border-radius:12px; padding:12px 14px;
+  }
+  .crow:hover{ border-color: var(--amber-dim); }
+  .crow.sel{ border-color: var(--amber); }
+  .crow .chk{
+    width:18px; height:18px; border-radius:50%; flex-shrink:0;
+    border:1.5px solid var(--muted); display:flex; align-items:center; justify-content:center; color:#201404;
+  }
+  .crow.sel .chk{ background:var(--amber); border-color:var(--amber); }
+  .crow .chk svg{ width:12px; height:12px; }
+  .crow .cmain{ flex:1; min-width:0; }
+  .crow .cname{ font-family:'Fraunces',serif; font-weight:600; font-size:1rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .crow .cprev{ font-size:0.8rem; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
+  .crow .cside{ display:flex; flex-direction:column; align-items:flex-end; gap:4px; font-size:0.68rem; color:var(--muted); flex-shrink:0; }
+  #emptyChats{ margin:auto; text-align:center; color:var(--muted); font-size:0.9rem; padding:0 30px; }
+  #selBar, #msgSelBar{
+    display:none; align-items:center; justify-content:space-between;
+    padding: 12px 16px; border-top:1px solid var(--border); background:var(--bg-soft);
+  }
+  #selBar .barRight, #msgSelBar .barRight{ display:flex; gap:10px; }
+  #selBar button, #msgSelBar button{ padding:9px 16px; border-radius:9px; border:none; font-weight:600; font-size:0.85rem; cursor:pointer; }
+  #selArchive, #msgSelArchive{ background:var(--amber); color:#201404; }
+  #selArchive:disabled, #msgSelArchive:disabled{ opacity:0.4; cursor:default; }
+  #selCancel, #msgSelCancel{ background:var(--them); color:var(--text); }
+  #selCount, #msgSelCount{ font-size:0.85rem; color:var(--muted); }
+  header.chathead{ justify-content:flex-start; gap:10px; }
+  header.chathead .title{ flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  header.chathead button{ background:none; border:none; color:var(--muted); cursor:pointer; padding:4px; font-size:1.5rem; line-height:1; display:flex; }
+  header.chathead button:hover{ color:var(--amber); }
+  header.chathead .linkbtn{ font-size:0.8rem; padding:4px 2px; }
+  .msg.sel{ outline:2px solid var(--amber); outline-offset:2px; }
+  .msg{ cursor:default; }
+  #messages.selecting .msg{ cursor:pointer; }
+  header.chathead button svg{ width:18px; height:18px; }
+
   /* ---- Phone layout: full-screen app, tabs at the bottom for thumb reach ---- */
   @media (max-width: 640px){
     html, body{ height: 100dvh; }
@@ -410,7 +528,11 @@
       padding-top: env(safe-area-inset-top, 0px);
     }
     header{ order: 0; }
-    #messages, #bookmarksView{ order: 1; }
+    #messages, #bookmarksView, #chatList, #listBar{ order: 1; }
+    #listBar{ order: 0; }
+    #selBar{ order: 2; }
+    #msgSelBar{ order: 3; }
+    #renameBox input{ font-size: 16px; }
     form#composer{ order: 2; padding-bottom: 10px; }
     #tabs{
       order: 3;
@@ -444,38 +566,77 @@
   <div id="login">
     <div class="porch"></div>
     <h1>Homeline</h1>
-    <p>Sign in with the account made for you.</p>
-    <input id="emailInput" type="email" placeholder="Email" autocomplete="username">
-    <input id="passInput" type="password" placeholder="Password" autocomplete="current-password">
-    <button id="enterBtn">Come in</button>
+    <p>Sign in with an approved Google account.</p>
+    <button id="googleBtn"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.4 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Continue with Google</button>
     <div id="status"></div>
   </div>
 
   <div id="app" style="display:none;">
-    <header>
-      <div class="title">Homeline</div>
-      <div class="right">
-        <div class="presence"><span class="dot"></span><span id="presenceCount">— home</span></div>
-        <button id="logoutBtn">Log out</button>
+    <div id="homeView" class="view">
+      <header>
+        <div class="title">Homeline</div>
+        <div class="right">
+          <div class="presence"><span class="dot"></span><span id="presenceCount">— home</span></div>
+          <button id="logoutBtn">Log out</button>
+        </div>
+      </header>
+      <div id="tabs">
+        <button id="tabChat" class="active">Chats</button>
+        <button id="tabBookmarks">Bookmarks</button>
       </div>
-    </header>
-    <div id="tabs">
-      <button id="tabChat" class="active">Chat</button>
-      <button id="tabBookmarks">Bookmarks</button>
+      <div id="listBar">
+        <div id="listTitle">Chats</div>
+        <div class="barRight">
+          <button class="linkbtn" id="archToggle">Archived</button>
+          <button class="linkbtn" id="selectBtn">Select</button>
+          <button id="newChatBtn" title="New chat" aria-label="New chat">+</button>
+        </div>
+      </div>
+      <div id="chatList"></div>
+      <div id="bookmarksView">
+        <div id="emptyBookmarks">Nothing bookmarked yet. Tap the ribbon on a message to save it here.</div>
+      </div>
+      <div id="selBar">
+        <span id="selCount">0 selected</span>
+        <div class="barRight"><button id="selCancel">Cancel</button><button id="selArchive" disabled>Archive</button></div>
+      </div>
     </div>
-    <div id="messages">
-      <div id="empty">No messages yet. Say something.</div>
+
+    <div id="chatView" class="view" style="display:none;">
+      <header class="chathead">
+        <button id="backBtn" title="Back" aria-label="Back">&#8249;</button>
+        <div class="title" id="chatTitle"></div>
+        <button class="linkbtn" id="msgArchToggle">Archived</button>
+        <button class="linkbtn" id="msgSelectBtn">Select</button>
+        <button id="renameBtn" title="Rename chat" aria-label="Rename chat"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2.5l2.5 2.5L5.5 13 2.5 13.5 3 10.5z"/></svg></button>
+      </header>
+      <div id="messages">
+        <div id="empty">No messages yet. Say something.</div>
+      </div>
+      <form id="composer">
+        <textarea id="textInput" rows="2" placeholder="Type a message…  (Enter to send, Shift+Enter for a new line)" autocomplete="off" maxlength="4000"></textarea>
+        <button type="submit">Send</button>
+      </form>
+      <div id="msgSelBar">
+        <span id="msgSelCount">0 selected</span>
+        <div class="barRight"><button id="msgSelCancel">Cancel</button><button id="msgSelArchive" disabled>Archive</button></div>
+      </div>
     </div>
-    <div id="bookmarksView">
-      <div id="emptyBookmarks">Nothing bookmarked yet. Tap the ribbon on a message to save it here.</div>
-    </div>
-    <form id="composer">
-      <textarea id="textInput" rows="2" placeholder="Type a message…  (Enter to send, Shift+Enter for a new line)" autocomplete="off" maxlength="4000"></textarea>
-      <button type="submit">Send</button>
-    </form>
   </div>
 
   <div id="toast"></div>
+
+  <div id="renameOverlay">
+    <div id="renameBox">
+      <h3 id="renameHeading">Rename chat</h3>
+      <div class="preview"></div>
+      <input id="renameInput" type="text" placeholder="Chat name" maxlength="60">
+      <div class="modalRow">
+        <button id="renameCancel">Cancel</button>
+        <button id="renameSave">Save</button>
+      </div>
+    </div>
+  </div>
 
   <div id="modalOverlay">
     <div id="modalBox">
@@ -495,8 +656,8 @@
 <script>
 /*
   ====== SETUP: fill this in with YOUR Firebase project's config ======
-  See README.md for the full walkthrough (Firebase project, Email/Password
-  auth, Realtime Database rules).
+  Enable Google sign-in in Firebase Authentication and publish
+  database.rules.json (it holds the allowed-email list).
 */
 const firebaseConfig = {
   apiKey: "AIzaSyBEqX4AvMf3WeCWyxzwQFvFVQMwvkSErZw", // TODO: paste your FULL apiKey here (not truncated)
@@ -516,11 +677,25 @@ const db = firebase.database();
 const loginEl = document.getElementById('login');
 const appEl = document.getElementById('app');
 const statusEl = document.getElementById('status');
-const emailInput = document.getElementById('emailInput');
-const passInput = document.getElementById('passInput');
-const enterBtn = document.getElementById('enterBtn');
+const googleBtn = document.getElementById('googleBtn');
 const logoutBtn = document.getElementById('logoutBtn');
 
+const homeView = document.getElementById('homeView');
+const chatView = document.getElementById('chatView');
+const chatListEl = document.getElementById('chatList');
+const listBar = document.getElementById('listBar');
+const listTitle = document.getElementById('listTitle');
+const archToggle = document.getElementById('archToggle');
+const selectBtn = document.getElementById('selectBtn');
+const newChatBtn = document.getElementById('newChatBtn');
+const selBar = document.getElementById('selBar');
+const selCount = document.getElementById('selCount');
+const selArchive = document.getElementById('selArchive');
+const selCancel = document.getElementById('selCancel');
+const chatTitleEl = document.getElementById('chatTitle');
+const renameOverlay = document.getElementById('renameOverlay');
+const renameHeading = document.getElementById('renameHeading');
+const renameInput = document.getElementById('renameInput');
 const messagesEl = document.getElementById('messages');
 const emptyEl = document.getElementById('empty');
 const bookmarksViewEl = document.getElementById('bookmarksView');
@@ -662,6 +837,7 @@ function renderMessage(msgId, msg){
   const mine = msg.uid === myUid;
   const wrap = document.createElement('div');
   wrap.className = 'msg ' + (mine ? 'me' : 'them');
+  wrap.dataset.id = msgId;
 
   const who = document.createElement('span');
   who.className = 'who';
@@ -703,7 +879,7 @@ function renderMessage(msgId, msg){
     delBtn.innerHTML = TRASH_ICON;
     delBtn.addEventListener('click', () => {
       if(confirm('Delete this message for everyone?')){
-        db.ref('messages/' + msgId).remove().catch(dbError('Delete'));
+        msgBase().child(msgId).remove().catch(dbError('Delete'));
       }
     });
     foot.appendChild(delBtn);
@@ -718,6 +894,7 @@ function renderMessage(msgId, msg){
   const wasNearBottom = isNearBottom();
   msgEls[msgId] = wrap;
   messagesEl.appendChild(wrap);
+  applyMsgFilter();
   if(wasNearBottom || mine) messagesEl.scrollTop = messagesEl.scrollHeight;
 }
 
@@ -810,31 +987,265 @@ function renderBookmarksList(items){
   });
 }
 
-function showTab(tab){
-  const chatActive = tab === 'chat';
-  tabChat.classList.toggle('active', chatActive);
-  tabBookmarks.classList.toggle('active', !chatActive);
-  messagesEl.style.display = chatActive ? 'flex' : 'none';
-  composer.style.display = chatActive ? 'flex' : 'none';
-  bookmarksViewEl.style.display = chatActive ? 'none' : 'flex';
+// ---------- Chats: list, create, rename, archive ----------
+const GENERAL = 'general'; // the original chat; keeps using the old "messages" path so history is preserved
+const msgBase = (id = currentChat) => id === GENERAL ? db.ref('messages') : db.ref('chatMessages/' + id);
+let chatsCache = {}, archivedMap = {}, showArchived = false, selecting = false, selected = new Set();
+let currentChat = null, msgListener = null, renameTarget = null, activeTab = 'chats';
+
+function showTab(t){
+  activeTab = t;
+  const c = t === 'chats';
+  tabChat.classList.toggle('active', c);
+  tabBookmarks.classList.toggle('active', !c);
+  listBar.style.display = c ? 'flex' : 'none';
+  chatListEl.style.display = c ? 'flex' : 'none';
+  bookmarksViewEl.style.display = c ? 'none' : 'flex';
+  if(!c) selecting = false;
+  renderChats();
 }
-tabChat.addEventListener('click', () => showTab('chat'));
+tabChat.addEventListener('click', () => showTab('chats'));
 tabBookmarks.addEventListener('click', () => showTab('bookmarks'));
 
-function startChat(){
+function chatActivity(c){ return c.lastTs || c.createdAt || 0; }
+function formatListTime(ts){
+  if(!ts) return '';
+  const d = new Date(ts);
+  return d.toDateString() === new Date().toDateString() ? formatTime(ts) : d.toLocaleDateString([], {day:'numeric', month:'short'});
+}
+
+function renderChats(){
+  const all = Object.keys(chatsCache);
+  const archivedCount = all.filter(id => archivedMap[id]).length;
+  const ids = all.filter(id => !!archivedMap[id] === showArchived)
+                 .sort((a, b) => chatActivity(chatsCache[b]) - chatActivity(chatsCache[a]));
+  listTitle.textContent = showArchived ? 'Archived' : 'Chats';
+  archToggle.textContent = showArchived ? '← Chats' : 'Archived (' + archivedCount + ')';
+  selectBtn.textContent = selecting ? 'Done' : 'Select';
+  selArchive.textContent = showArchived ? 'Unarchive' : 'Archive';
+  selBar.style.display = (selecting && activeTab === 'chats') ? 'flex' : 'none';
+  selCount.textContent = selected.size + ' selected';
+  selArchive.disabled = selected.size === 0;
+
+  chatListEl.innerHTML = '';
+  if(!ids.length){
+    const e = document.createElement('div');
+    e.id = 'emptyChats';
+    e.textContent = showArchived ? 'No archived chats.' : 'No chats yet. Tap + to start one.';
+    chatListEl.appendChild(e);
+    return;
+  }
+  ids.forEach(id => {
+    const c = chatsCache[id];
+    const row = document.createElement('div');
+    row.className = 'crow' + (selected.has(id) ? ' sel' : '');
+    if(selecting){
+      const chk = document.createElement('span');
+      chk.className = 'chk';
+      chk.innerHTML = selected.has(id) ? CHECK_ICON : '';
+      row.appendChild(chk);
+    }
+    const main = document.createElement('div');
+    main.className = 'cmain';
+    const name = document.createElement('div');
+    name.className = 'cname';
+    name.textContent = c.name || 'Untitled';
+    const prev = document.createElement('div');
+    prev.className = 'cprev';
+    prev.textContent = c.lastText ? (c.lastName ? c.lastName + ': ' : '') + c.lastText : 'No messages yet';
+    main.appendChild(name); main.appendChild(prev);
+    const side = document.createElement('div');
+    side.className = 'cside';
+    const t = document.createElement('span');
+    t.textContent = formatListTime(chatActivity(c));
+    side.appendChild(t);
+    if(!selecting){
+      const rn = document.createElement('button');
+      rn.type = 'button';
+      rn.className = 'icon-btn';
+      rn.title = 'Rename';
+      rn.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2.5l2.5 2.5L5.5 13 2.5 13.5 3 10.5z"/></svg>';
+      rn.addEventListener('click', e => { e.stopPropagation(); openRename(id); });
+      side.appendChild(rn);
+    }
+    row.appendChild(main); row.appendChild(side);
+    row.addEventListener('click', () => {
+      if(selecting){
+        selected.has(id) ? selected.delete(id) : selected.add(id);
+        renderChats();
+      } else openChat(id);
+    });
+    chatListEl.appendChild(row);
+  });
+}
+
+function setSelecting(on){ selecting = on; selected.clear(); renderChats(); }
+selectBtn.addEventListener('click', () => setSelecting(!selecting));
+selCancel.addEventListener('click', () => setSelecting(false));
+archToggle.addEventListener('click', () => { showArchived = !showArchived; setSelecting(false); });
+selArchive.addEventListener('click', () => {
+  if(!selected.size) return;
+  const updates = {};
+  selected.forEach(id => { updates['archived/' + myUid + '/' + id] = showArchived ? null : true; });
+  const n = selected.size;
+  db.ref().update(updates)
+    .then(() => { showToast(n + (showArchived ? ' unarchived' : ' archived')); setSelecting(false); })
+    .catch(dbError('Archive'));
+});
+
+// Rename / new chat share one small dialog
+function openRename(id){
+  renameTarget = id;
+  renameHeading.textContent = id ? 'Rename chat' : 'New chat';
+  renameInput.value = id ? (chatsCache[id] && chatsCache[id].name || '') : '';
+  renameInput.placeholder = id ? 'Chat name' : 'Name this chat (optional)';
+  renameOverlay.classList.add('show');
+  setTimeout(() => { renameInput.focus(); renameInput.select(); }, 50);
+}
+function closeRename(){ renameOverlay.classList.remove('show'); renameTarget = null; }
+function saveRename(){
+  const name = renameInput.value.trim();
+  const id = renameTarget;
+  if(id){
+    if(!name) return;
+    closeRename();
+    db.ref('chats/' + id + '/name').set(name).catch(dbError('Rename'));
+  } else {
+    closeRename();
+    const ref = db.ref('chats').push();
+    ref.set({ name: name || 'New chat', createdBy: myUid, createdAt: firebase.database.ServerValue.TIMESTAMP, lastTs: firebase.database.ServerValue.TIMESTAMP })
+      .catch(dbError('Create chat'));
+    openChat(ref.key);
+  }
+}
+renameCancel.addEventListener('click', closeRename);
+renameSave.addEventListener('click', saveRename);
+renameInput.addEventListener('keydown', e => { if(e.key === 'Enter') saveRename(); if(e.key === 'Escape') closeRename(); });
+newChatBtn.addEventListener('click', () => openRename(null));
+document.getElementById('renameBtn').addEventListener('click', () => currentChat && openRename(currentChat));
+document.getElementById('backBtn').addEventListener('click', closeChat);
+
+function updateChatTitle(){
+  const c = chatsCache[currentChat];
+  chatTitleEl.textContent = c ? c.name : '…';
+}
+
+function clearMessages(){
+  Object.keys(msgEls).forEach(k => { msgEls[k].remove(); delete msgEls[k]; });
+  emptyEl.style.display = '';
+}
+
+function openChat(id){
+  currentChat = id;
+  clearMessages();
+  homeView.style.display = 'none';
+  chatView.style.display = 'flex';
+  updateChatTitle();
+  const ref = msgBase(id).limitToLast(100);
+  const add = ref.on('child_added', snap => renderMessage(snap.key, snap.val()), dbError('Load messages'));
+  const rem = ref.on('child_removed', snap => {
+    const el = msgEls[snap.key];
+    if(el){ el.remove(); delete msgEls[snap.key]; }
+    applyMsgFilter();
+  });
+  const archRef = db.ref('archivedMessages/' + myUid + '/' + id);
+  const arch = archRef.on('value', snap => { archMsgs = snap.val() || {}; applyMsgFilter(); }, dbError('Load archive'));
+  msgListener = { ref, add, rem, archRef, arch };
+  textInput.focus();
+}
+
+function closeChat(){
+  if(msgListener){
+    msgListener.ref.off('child_added', msgListener.add);
+    msgListener.ref.off('child_removed', msgListener.rem);
+    msgListener.archRef.off('value', msgListener.arch);
+    msgListener = null;
+  }
+  currentChat = null;
+  archMsgs = {}; showArchMsgs = false; setMsgSelecting(false);
+  clearMessages();
+  chatView.style.display = 'none';
+  homeView.style.display = 'flex';
+}
+
+// ---------- Messages: select + archive (per person) ----------
+let archMsgs = {}, showArchMsgs = false, msgSelecting = false;
+const msgSelected = new Set();
+const msgArchToggle = document.getElementById('msgArchToggle');
+const msgSelectBtn = document.getElementById('msgSelectBtn');
+const msgSelBar = document.getElementById('msgSelBar');
+const msgSelCount = document.getElementById('msgSelCount');
+const msgSelArchive = document.getElementById('msgSelArchive');
+
+function applyMsgFilter(){
+  let visible = 0, archivedCount = 0;
+  Object.keys(msgEls).forEach(id => {
+    const isArch = !!archMsgs[id];
+    if(isArch) archivedCount++;
+    const show = isArch === showArchMsgs;
+    msgEls[id].style.display = show ? '' : 'none';
+    if(show) visible++;
+  });
+  if(visible > 0) emptyEl.style.display = 'none';
+  else {
+    emptyEl.style.display = '';
+    emptyEl.textContent = showArchMsgs ? 'No archived messages.' : (archivedCount ? 'All messages here are archived.' : 'No messages yet. Say something.');
+  }
+  msgArchToggle.textContent = showArchMsgs ? '← Messages' : 'Archived (' + archivedCount + ')';
+}
+
+function setMsgSelecting(on){
+  msgSelecting = on;
+  msgSelected.clear();
+  messagesEl.classList.toggle('selecting', on);
+  Object.keys(msgEls).forEach(id => msgEls[id].classList.remove('sel'));
+  composer.style.display = on ? 'none' : 'flex';
+  msgSelBar.style.display = on ? 'flex' : 'none';
+  msgSelectBtn.textContent = on ? 'Done' : 'Select';
+  msgSelArchive.textContent = showArchMsgs ? 'Unarchive' : 'Archive';
+  msgSelCount.textContent = '0 selected';
+  msgSelArchive.disabled = true;
+}
+
+// While selecting, a tap anywhere on a message toggles it (buttons/links inside are ignored)
+messagesEl.addEventListener('click', e => {
+  if(!msgSelecting) return;
+  const el = e.target.closest('.msg');
+  if(!el) return;
+  e.preventDefault(); e.stopPropagation();
+  const id = el.dataset.id;
+  if(msgSelected.has(id)){ msgSelected.delete(id); el.classList.remove('sel'); }
+  else { msgSelected.add(id); el.classList.add('sel'); }
+  msgSelCount.textContent = msgSelected.size + ' selected';
+  msgSelArchive.disabled = msgSelected.size === 0;
+}, true);
+
+msgSelectBtn.addEventListener('click', () => setMsgSelecting(!msgSelecting));
+document.getElementById('msgSelCancel').addEventListener('click', () => setMsgSelecting(false));
+msgArchToggle.addEventListener('click', () => { showArchMsgs = !showArchMsgs; setMsgSelecting(false); applyMsgFilter(); });
+msgSelArchive.addEventListener('click', () => {
+  if(!msgSelected.size || !currentChat) return;
+  const updates = {};
+  msgSelected.forEach(id => { updates['archivedMessages/' + myUid + '/' + currentChat + '/' + id] = showArchMsgs ? null : true; });
+  const n = msgSelected.size;
+  db.ref().update(updates)
+    .then(() => { showToast(n + (showArchMsgs ? ' unarchived' : ' archived')); setMsgSelecting(false); })
+    .catch(dbError('Archive'));
+});
+
+function startApp(){
   if(chatStarted) return;
   chatStarted = true;
   loginEl.style.display = 'none';
   appEl.style.display = 'flex';
 
-  db.ref('messages').limitToLast(100).on('child_added', snap => {
-    renderMessage(snap.key, snap.val());
-  });
-  db.ref('messages').limitToLast(100).on('child_removed', snap => {
-    const el = msgEls[snap.key];
-    if(el){ el.remove(); delete msgEls[snap.key]; }
-    if(Object.keys(msgEls).length === 0) emptyEl.style.display = '';
-  });
+  // make sure the original chat exists in the list
+  db.ref('chats/' + GENERAL).once('value').then(snap => {
+    if(!snap.exists()) db.ref('chats/' + GENERAL).set({ name: 'General', createdAt: 0, lastTs: 0 });
+  }).catch(dbError('Setup'));
+
+  db.ref('chats').on('value', snap => { chatsCache = snap.val() || {}; renderChats(); if(currentChat) updateChatTitle(); }, dbError('Load chats'));
+  db.ref('archived/' + myUid).on('value', snap => { archivedMap = snap.val() || {}; renderChats(); });
 
   const presenceRef = db.ref('presence/' + myUid);
   db.ref('.info/connected').on('value', snap => {
@@ -851,9 +1262,7 @@ function startChat(){
   db.ref('bookmarks/' + myUid).on('value', snap => {
     const items = snap.val() || {};
     bookmarksByMsgId = {};
-    Object.keys(items).forEach(key => {
-      bookmarksByMsgId[items[key].messageId] = key;
-    });
+    Object.keys(items).forEach(key => { bookmarksByMsgId[items[key].messageId] = key; });
     refreshAllBookmarkButtons();
     renderBookmarksList(items);
   });
@@ -861,18 +1270,20 @@ function startChat(){
   composer.addEventListener('submit', e => {
     e.preventDefault();
     const text = textInput.value.trim();
-    if(!text) return;
-    db.ref('messages').push({
-      name: myName,
-      uid: myUid,
-      text: text,
-      ts: firebase.database.ServerValue.TIMESTAMP
-    }).catch(dbError('Send'));
+    if(!text || !currentChat) return;
+    const TS = firebase.database.ServerValue.TIMESTAMP;
+    const base = msgBase();
+    const key = base.push().key;
+    const updates = {};
+    updates[(currentChat === GENERAL ? 'messages/' : 'chatMessages/' + currentChat + '/') + key] = { name: myName, uid: myUid, text: text, ts: TS };
+    updates['chats/' + currentChat + '/lastTs'] = TS;
+    updates['chats/' + currentChat + '/lastText'] = text.slice(0, 80);
+    updates['chats/' + currentChat + '/lastName'] = myName;
+    db.ref().update(updates).catch(dbError('Send'));
     textInput.value = '';
     autoGrow();
   });
 
-  // Enter sends, Shift+Enter inserts a new line
   textInput.addEventListener('keydown', e => {
     if(e.key === 'Enter' && !e.shiftKey && !e.isComposing){
       e.preventDefault();
@@ -880,8 +1291,7 @@ function startChat(){
     }
   });
   textInput.addEventListener('input', autoGrow);
-
-  textInput.focus();
+  showTab('chats');
 }
 
 function autoGrow(){
@@ -890,41 +1300,57 @@ function autoGrow(){
   if(!textInput.value) textInput.style.height = '';
 }
 
-function nameFromEmail(email){
-  const prefix = email.split('@')[0];
+function nameFromUser(user){
+  if(user.displayName) return user.displayName.split(' ')[0];
+  const prefix = (user.email || 'user@').split('@')[0];
   return prefix.charAt(0).toUpperCase() + prefix.slice(1);
 }
 
-function enter(){
-  const email = emailInput.value.trim();
-  const pass = passInput.value;
-  if(!email || !pass){ statusEl.textContent = 'Enter your email and password.'; return; }
-  enterBtn.disabled = true;
-  statusEl.textContent = 'Opening the door…';
+// ---------- Google sign-in + allowlist ----------
+// The real gate is the database rules (allowedUsers). This check just
+// gives a friendly message and signs unapproved accounts straight back out.
+const provider = new firebase.auth.GoogleAuthProvider();
+provider.setCustomParameters({ prompt: 'select_account' });
 
-  auth.signInWithEmailAndPassword(email, pass).then(() => {
-    // onAuthStateChanged below takes it from here
-  }).catch(err => {
+googleBtn.addEventListener('click', () => {
+  googleBtn.disabled = true;
+  statusEl.textContent = 'Opening Google…';
+  auth.signInWithPopup(provider).catch(err => {
+    if(err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment'){
+      return auth.signInWithRedirect(provider);
+    }
     console.error(err);
-    statusEl.textContent = 'Wrong email or password.';
-    enterBtn.disabled = false;
+    statusEl.textContent = err.code === 'auth/popup-closed-by-user' ? '' : 'Sign-in failed: ' + (err.message || err.code);
+    googleBtn.disabled = false;
   });
-}
+});
 
 logoutBtn.addEventListener('click', () => {
   auth.signOut().then(() => location.reload());
 });
 
 auth.onAuthStateChanged(user => {
-  if(user){
-    myUid = user.uid;
-    myName = nameFromEmail(user.email || 'user@');
-    startChat();
+  if(!user){
+    appEl.style.display = 'none';
+    loginEl.style.display = '';
+    googleBtn.disabled = false;
+    return;
   }
+  statusEl.textContent = 'Checking access…';
+  googleBtn.disabled = true;
+  db.ref('chats').once('value').then(() => {
+    myUid = user.uid;
+    myName = nameFromUser(user);
+    statusEl.textContent = '';
+    startApp();
+  }).catch(err => {
+    const denied = err && (err.code === 'PERMISSION_DENIED' || /permission/i.test(err.message || ''));
+    const msg = denied
+      ? (user.email || 'This account') + ' is not on the approved list.'
+      : 'Could not verify access. Check your connection and try again.';
+    auth.signOut().then(() => { statusEl.textContent = msg; googleBtn.disabled = false; });
+  });
 });
-
-enterBtn.addEventListener('click', enter);
-passInput.addEventListener('keydown', e => { if(e.key === 'Enter') enter(); });
 </script>
 </body>
 </html>
