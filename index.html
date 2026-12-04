@@ -517,6 +517,11 @@
   #messages.selecting .msg{ cursor:pointer; user-select:none; -webkit-user-select:none; }
   #bookmarksView .bhead{ display:flex; align-items:center; gap:12px; }
   #bookmarksView .bhead .btitle2{ flex:1; min-width:0; font-family:'Fraunces',serif; font-weight:600; font-size:1.05rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .bcard .bnote{ margin-top:10px; display:flex; flex-direction:column; gap:8px; }
+  .bcard .bnote textarea{ width:100%; min-height:80px; resize:vertical; padding:10px 12px; border-radius:9px; border:1px solid var(--border); background:var(--bg-soft); color:var(--text); font-family:inherit; font-size:0.88rem; line-height:1.45; outline:none; }
+  .bcard .bnote textarea:focus{ border-color:var(--amber-dim); }
+  .bcard .bnote .brow{ display:flex; gap:14px; align-items:center; }
+  .bcard .bnote .brow .del{ color:var(--danger); margin-left:auto; }
   .bcard.sel{ border-color:var(--amber); box-shadow:0 0 0 1px var(--amber); }
   #bookmarksView.selecting .bcard{ cursor:pointer; }
   #bmSelBar{ display:none; align-items:center; justify-content:space-between; gap:8px; padding:12px 16px; border-top:1px solid var(--border); background:var(--bg-soft); }
@@ -663,7 +668,7 @@
       <div class="preview" id="modalPreview"></div>
       <select id="modalFolder"></select>
       <input id="modalNewFolder" type="text" placeholder="New folder name" maxlength="60" style="display:none">
-      <input id="modalNote" type="text" placeholder="Title or note (optional)" maxlength="120">
+      <input id="modalNote" type="text" placeholder="Title (optional)" maxlength="120">
       <div class="modalRow">
         <button id="modalCancel">Cancel</button>
         <button id="modalSave">Save</button>
@@ -924,6 +929,7 @@ function renderMessage(msgId, msg){
 let bmFolders = {}, bmItems = {}, openFolder = null, bmSelecting = false, modalMode = null, modalIds = [];
 const bmSelected = new Set();
 const msgData = {};
+let noteOpen = null, noteDraft = '', noteFocus = false;
 const modalHeading = document.getElementById('modalHeading');
 const modalFolder = document.getElementById('modalFolder');
 const modalNewFolder = document.getElementById('modalNewFolder');
@@ -986,7 +992,7 @@ function renderFolderList(v){
     const n = counts[fid] || 0;
     main.appendChild(mk('div', 'cprev', n + (n === 1 ? ' bookmark' : ' bookmarks')));
     row.appendChild(main);
-    row.addEventListener('click', () => { openFolder = fid; bmSelecting = false; bmSelected.clear(); renderBookmarks(); bookmarksViewEl.scrollTop = 0; });
+    row.addEventListener('click', () => { noteOpen = null; openFolder = fid; bmSelecting = false; bmSelected.clear(); renderBookmarks(); bookmarksViewEl.scrollTop = 0; });
     v.appendChild(row);
   });
 }
@@ -995,7 +1001,7 @@ function renderFolderOpen(v){
   const f = bmFolders[openFolder], ids = folderItems(openFolder);
   const head = mk('div', 'bhead');
   const back = mk('button', 'linkbtn', '← Folders');
-  back.addEventListener('click', () => { openFolder = null; setBmSelecting(false); });
+  back.addEventListener('click', () => { openFolder = null; noteOpen = null; setBmSelecting(false); });
   head.appendChild(back);
   head.appendChild(mk('div', 'btitle2', f.name));
   if(!bmSelecting){
@@ -1036,12 +1042,52 @@ function renderFolderOpen(v){
     meta.appendChild(mk('span', '', (b.name || '') + ' · ' + formatTime(b.ts) + (b.savedBy ? ' · saved by ' + b.savedBy : '')));
     if(!bmSelecting){
       const actions = mk('div', 'bactions');
+      const nb = mk('button', 'bcopy', b.memo ? 'View note' : 'Add note');
+      nb.addEventListener('click', () => {
+        if(noteOpen === id){ noteOpen = null; }
+        else { noteOpen = id; noteDraft = b.memo || ''; noteFocus = true; }
+        renderBookmarks();
+      });
+      actions.appendChild(nb);
       const copy = mk('button', 'bcopy', 'Copy');
       copy.addEventListener('click', () => copyText(b.text, copy));
       actions.appendChild(copy);
       meta.appendChild(actions);
     }
     card.appendChild(meta);
+    if(noteOpen === id && !bmSelecting){
+      const box = mk('div', 'bnote');
+      const ta = document.createElement('textarea');
+      ta.maxLength = 1000;
+      ta.placeholder = 'Write a note…';
+      ta.value = noteDraft;
+      ta.addEventListener('input', () => { noteDraft = ta.value; });
+      const row = mk('div', 'brow');
+      const save = mk('button', 'bcopy', 'Save note');
+      save.addEventListener('click', () => {
+        const text = ta.value.trim();
+        noteOpen = null;
+        const ref = db.ref('bmItems/' + id + '/memo');
+        (text ? ref.set(text) : ref.remove()).then(() => showToast(text ? 'Note saved' : 'Note removed')).catch(dbError('Save note'));
+        renderBookmarks();
+      });
+      const cancel = mk('button', 'bcopy', 'Cancel');
+      cancel.addEventListener('click', () => { noteOpen = null; renderBookmarks(); });
+      row.appendChild(save); row.appendChild(cancel);
+      if(b.memo){
+        const del = mk('button', 'bcopy del', 'Delete note');
+        del.addEventListener('click', () => {
+          if(!confirm('Delete this note?')) return;
+          noteOpen = null;
+          db.ref('bmItems/' + id + '/memo').remove().then(() => showToast('Note deleted')).catch(dbError('Delete note'));
+          renderBookmarks();
+        });
+        row.appendChild(del);
+      }
+      box.appendChild(ta); box.appendChild(row);
+      card.appendChild(box);
+      if(noteFocus){ noteFocus = false; setTimeout(() => { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }, 0); }
+    }
     card.addEventListener('click', e => {
       if(!bmSelecting) return;
       e.preventDefault();
@@ -1266,7 +1312,7 @@ function openRename(id, mode){
   renameTarget = id;
   const cfg = {
     chat: [id ? 'Rename chat' : 'New chat', id ? ((chatsCache[id] || {}).name || '') : '', id ? 'Chat name' : 'Name this chat (optional)', 60],
-    bmItem: ['Rename bookmark', (bmItems[id] || {}).note || '', 'Title or note', 120],
+    bmItem: ['Rename bookmark', (bmItems[id] || {}).note || '', 'Title', 120],
     folder: ['Rename folder', (bmFolders[id] || {}).name || '', 'Folder name', 60],
     newFolder: ['New folder', '', 'Folder name', 60]
   }[renameMode];
