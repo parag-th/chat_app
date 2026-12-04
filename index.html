@@ -514,7 +514,20 @@
   header.chathead .linkbtn{ font-size:0.8rem; padding:4px 2px; }
   .msg.sel{ outline:2px solid var(--amber); outline-offset:2px; }
   .msg{ cursor:default; }
-  #messages.selecting .msg{ cursor:pointer; }
+  #messages.selecting .msg{ cursor:pointer; user-select:none; -webkit-user-select:none; }
+  #bookmarksView .bhead{ display:flex; align-items:center; gap:12px; }
+  #bookmarksView .bhead .btitle2{ flex:1; min-width:0; font-family:'Fraunces',serif; font-weight:600; font-size:1.05rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .bcard.sel{ border-color:var(--amber); box-shadow:0 0 0 1px var(--amber); }
+  #bookmarksView.selecting .bcard{ cursor:pointer; }
+  #bmSelBar{ display:none; align-items:center; justify-content:space-between; gap:8px; padding:12px 16px; border-top:1px solid var(--border); background:var(--bg-soft); }
+  #bmSelBar .barRight{ display:flex; gap:8px; }
+  #bmSelBar button, #msgSelBookmark{ padding:9px 12px; border-radius:9px; border:none; font-weight:600; font-size:0.85rem; cursor:pointer; background:var(--them); color:var(--text); }
+  #bmMove{ background:var(--amber) !important; color:#201404 !important; }
+  #bmDelete{ background:var(--danger) !important; color:#fff !important; }
+  #bmSelBar button:disabled, #msgSelBookmark:disabled{ opacity:0.4; cursor:default; }
+  #bmSelCount{ font-size:0.85rem; color:var(--muted); }
+  #msgSelBar button{ padding:9px 12px; }
+  #modalBox select{ width:100%; padding:11px 13px; border-radius:9px; border:1px solid var(--border); background:var(--bg-soft); color:var(--text); font-size:0.92rem; outline:none; margin-bottom:10px; }
   header.chathead button svg{ width:18px; height:18px; }
 
   /* ---- Phone layout: full-screen app, tabs at the bottom for thumb reach ---- */
@@ -532,6 +545,8 @@
     #listBar{ order: 0; }
     #selBar{ order: 2; }
     #msgSelBar{ order: 3; }
+    #bmSelBar{ order: 2; }
+    #modalBox select{ font-size: 16px; }
     #renameBox input{ font-size: 16px; }
     form#composer{ order: 2; padding-bottom: 10px; }
     #tabs{
@@ -596,6 +611,10 @@
       <div id="bookmarksView">
         <div id="emptyBookmarks">Nothing bookmarked yet. Tap the ribbon on a message to save it here.</div>
       </div>
+      <div id="bmSelBar">
+        <span id="bmSelCount">0 selected</span>
+        <div class="barRight"><button id="bmSelCancel">Cancel</button><button id="bmRename" disabled>Rename</button><button id="bmMove" disabled>Move</button><button id="bmDelete" disabled>Delete</button></div>
+      </div>
       <div id="selBar">
         <span id="selCount">0 selected</span>
         <div class="barRight"><button id="selCancel">Cancel</button><button id="selArchive" disabled>Archive</button></div>
@@ -619,7 +638,7 @@
       </form>
       <div id="msgSelBar">
         <span id="msgSelCount">0 selected</span>
-        <div class="barRight"><button id="msgSelCancel">Cancel</button><button id="msgSelArchive" disabled>Archive</button></div>
+        <div class="barRight"><button id="msgSelCancel">Cancel</button><button id="msgSelBookmark" disabled>Bookmark</button><button id="msgSelArchive" disabled>Archive</button></div>
       </div>
     </div>
   </div>
@@ -640,8 +659,10 @@
 
   <div id="modalOverlay">
     <div id="modalBox">
-      <h3>Bookmark this</h3>
+      <h3 id="modalHeading">Bookmark this</h3>
       <div class="preview" id="modalPreview"></div>
+      <select id="modalFolder"></select>
+      <input id="modalNewFolder" type="text" placeholder="New folder name" maxlength="60" style="display:none">
       <input id="modalNote" type="text" placeholder="Title or note (optional)" maxlength="120">
       <div class="modalRow">
         <button id="modalCancel">Cancel</button>
@@ -893,98 +914,242 @@ function renderMessage(msgId, msg){
 
   const wasNearBottom = isNearBottom();
   msgEls[msgId] = wrap;
+  msgData[msgId] = msg;
   messagesEl.appendChild(wrap);
   applyMsgFilter();
   if(wasNearBottom || mine) messagesEl.scrollTop = messagesEl.scrollHeight;
 }
 
-function toggleBookmark(msgId, msg){
-  const existingKey = bookmarksByMsgId[msgId];
-  if(existingKey){
-    db.ref('bookmarks/' + myUid + '/' + existingKey).remove().catch(dbError('Remove bookmark'));
-  } else {
-    pendingBookmark = { messageId: msgId, text: msg.text || '', name: msg.uid === myUid ? 'You' : (msg.name || 'Someone'), ts: msg.ts || Date.now() };
-    modalPreview.textContent = msg.text;
-    modalNote.value = '';
-    modalOverlay.classList.add('show');
-    setTimeout(() => modalNote.focus(), 50);
-  }
+// ---------- Bookmarks: shared folders ----------
+let bmFolders = {}, bmItems = {}, openFolder = null, bmSelecting = false, modalMode = null, modalIds = [];
+const bmSelected = new Set();
+const msgData = {};
+const modalHeading = document.getElementById('modalHeading');
+const modalFolder = document.getElementById('modalFolder');
+const modalNewFolder = document.getElementById('modalNewFolder');
+const bmSelBar = document.getElementById('bmSelBar');
+const bmSelCount = document.getElementById('bmSelCount');
+const bmRenameBtn = document.getElementById('bmRename');
+const bmMoveBtn = document.getElementById('bmMove');
+const bmDeleteBtn = document.getElementById('bmDelete');
+
+function mk(tag, cls, text){
+  const e = document.createElement(tag);
+  if(cls) e.className = cls;
+  if(text !== undefined) e.textContent = text;
+  return e;
+}
+function rebuildBmIndex(){
+  bookmarksByMsgId = {};
+  Object.keys(bmItems).forEach(k => { bookmarksByMsgId[bmItems[k].messageId] = k; });
+  refreshAllBookmarkButtons();
+}
+function folderItems(fid){
+  return Object.keys(bmItems).filter(k => bmItems[k].folderId === fid)
+    .sort((a, b) => (bmItems[a].ts || 0) - (bmItems[b].ts || 0));
+}
+function setBmSelecting(on){ bmSelecting = on; bmSelected.clear(); renderBookmarks(); }
+
+function renderBookmarks(){
+  const v = bookmarksViewEl, st = v.scrollTop;
+  v.innerHTML = '';
+  if(openFolder && !bmFolders[openFolder]){ openFolder = null; bmSelecting = false; bmSelected.clear(); }
+  v.classList.toggle('selecting', bmSelecting);
+  bmSelBar.style.display = (activeTab === 'bookmarks' && openFolder && bmSelecting) ? 'flex' : 'none';
+  bmSelCount.textContent = bmSelected.size + ' selected';
+  bmRenameBtn.disabled = bmSelected.size !== 1;
+  bmMoveBtn.disabled = bmDeleteBtn.disabled = bmSelected.size === 0;
+  openFolder ? renderFolderOpen(v) : renderFolderList(v);
+  v.scrollTop = st;
 }
 
-modalCancel.addEventListener('click', () => {
-  modalOverlay.classList.remove('show');
-  pendingBookmark = null;
-});
-modalSave.addEventListener('click', saveBookmark);
-modalNote.addEventListener('keydown', e => { if(e.key === 'Enter') saveBookmark(); });
-
-function saveBookmark(){
-  if(!pendingBookmark) return;
-  const data = {
-    messageId: pendingBookmark.messageId,
-    text: pendingBookmark.text,
-    name: pendingBookmark.name,
-    ts: pendingBookmark.ts,
-    note: modalNote.value.trim(),
-    savedAt: firebase.database.ServerValue.TIMESTAMP
-  };
-  modalOverlay.classList.remove('show');
-  pendingBookmark = null;
-  db.ref('bookmarks/' + myUid).push(data)
-    .then(() => showToast('Bookmarked'))
-    .catch(dbError('Save bookmark'));
-}
-
-function renderBookmarksList(items){
-  bookmarksViewEl.innerHTML = '';
-  const keys = Object.keys(items || {});
-  if(keys.length === 0){
-    bookmarksViewEl.appendChild(emptyBookmarksEl);
+function renderFolderList(v){
+  const head = mk('div', 'bhead');
+  head.appendChild(mk('div', 'btitle2', 'Folders'));
+  const nb = mk('button', 'linkbtn', '+ New folder');
+  nb.addEventListener('click', () => openRename(null, 'newFolder'));
+  head.appendChild(nb);
+  v.appendChild(head);
+  const fids = Object.keys(bmFolders).sort((a, b) => (bmFolders[a].name || '').localeCompare(bmFolders[b].name || ''));
+  if(!fids.length){
+    const e = mk('div', '', 'No bookmark folders yet. Create one, or bookmark a message from any chat.');
+    e.id = 'emptyBookmarks';
+    v.appendChild(e);
     return;
   }
-  keys.sort((a,b) => (items[a].savedAt||0) - (items[b].savedAt||0));
-  keys.forEach(key => {
-    const b = items[key];
-    const card = document.createElement('div');
-    card.className = 'bcard';
-
-    const title = document.createElement('div');
-    if(b.note){
-      title.className = 'btitle';
-      title.textContent = b.note;
-    } else {
-      title.className = 'btitle untitled';
-      title.textContent = 'Untitled';
-    }
-
-    const text = document.createElement('div');
-    text.className = 'btext';
-    linkify(b.text || '', text);
-
-    const meta = document.createElement('div');
-    meta.className = 'bmeta';
-    const who = document.createElement('span');
-    who.textContent = (b.name || '') + ' · ' + formatTime(b.ts);
-    const remove = document.createElement('button');
-    remove.className = 'bremove';
-    remove.textContent = 'Remove';
-    remove.addEventListener('click', () => db.ref('bookmarks/' + myUid + '/' + key).remove().catch(dbError('Remove bookmark')));
-    const copy = document.createElement('button');
-    copy.className = 'bcopy';
-    copy.textContent = 'Copy';
-    copy.addEventListener('click', () => copyText(b.text, copy));
-    const actions = document.createElement('div');
-    actions.className = 'bactions';
-    actions.appendChild(copy);
-    actions.appendChild(remove);
-    meta.appendChild(who);
-    meta.appendChild(actions);
-
-    card.appendChild(title);
-    card.appendChild(text);
-    card.appendChild(meta);
-    bookmarksViewEl.appendChild(card);
+  const counts = {};
+  Object.keys(bmItems).forEach(k => { counts[bmItems[k].folderId] = (counts[bmItems[k].folderId] || 0) + 1; });
+  fids.forEach(fid => {
+    const row = mk('div', 'crow');
+    const main = mk('div', 'cmain');
+    main.appendChild(mk('div', 'cname', bmFolders[fid].name));
+    const n = counts[fid] || 0;
+    main.appendChild(mk('div', 'cprev', n + (n === 1 ? ' bookmark' : ' bookmarks')));
+    row.appendChild(main);
+    row.addEventListener('click', () => { openFolder = fid; bmSelecting = false; bmSelected.clear(); renderBookmarks(); bookmarksViewEl.scrollTop = 0; });
+    v.appendChild(row);
   });
+}
+
+function renderFolderOpen(v){
+  const f = bmFolders[openFolder], ids = folderItems(openFolder);
+  const head = mk('div', 'bhead');
+  const back = mk('button', 'linkbtn', '← Folders');
+  back.addEventListener('click', () => { openFolder = null; setBmSelecting(false); });
+  head.appendChild(back);
+  head.appendChild(mk('div', 'btitle2', f.name));
+  if(!bmSelecting){
+    const rn = mk('button', 'linkbtn', 'Rename');
+    rn.addEventListener('click', () => openRename(openFolder, 'folder'));
+    head.appendChild(rn);
+    if(!ids.length){
+      const del = mk('button', 'linkbtn', 'Delete');
+      del.addEventListener('click', () => {
+        if(confirm('Delete the empty folder "' + f.name + '" for everyone?')){
+          const fid = openFolder; openFolder = null;
+          db.ref('bmFolders/' + fid).remove().catch(dbError('Delete folder'));
+        }
+      });
+      head.appendChild(del);
+    }
+  }
+  if(ids.length){
+    const sel = mk('button', 'linkbtn', bmSelecting ? 'Done' : 'Select');
+    sel.addEventListener('click', () => setBmSelecting(!bmSelecting));
+    head.appendChild(sel);
+  }
+  v.appendChild(head);
+  if(!ids.length){
+    const e = mk('div', '', 'This folder is empty. Bookmark messages from a chat and choose this folder.');
+    e.id = 'emptyBookmarks';
+    v.appendChild(e);
+    return;
+  }
+  ids.forEach(id => {
+    const b = bmItems[id];
+    const card = mk('div', 'bcard' + (bmSelected.has(id) ? ' sel' : ''));
+    card.appendChild(b.note ? mk('div', 'btitle', b.note) : mk('div', 'btitle untitled', 'Untitled'));
+    const text = mk('div', 'btext');
+    linkify(b.text || '', text);
+    card.appendChild(text);
+    const meta = mk('div', 'bmeta');
+    meta.appendChild(mk('span', '', (b.name || '') + ' · ' + formatTime(b.ts) + (b.savedBy ? ' · saved by ' + b.savedBy : '')));
+    if(!bmSelecting){
+      const actions = mk('div', 'bactions');
+      const copy = mk('button', 'bcopy', 'Copy');
+      copy.addEventListener('click', () => copyText(b.text, copy));
+      actions.appendChild(copy);
+      meta.appendChild(actions);
+    }
+    card.appendChild(meta);
+    card.addEventListener('click', e => {
+      if(!bmSelecting) return;
+      e.preventDefault();
+      bmSelected.has(id) ? bmSelected.delete(id) : bmSelected.add(id);
+      renderBookmarks();
+    });
+    v.appendChild(card);
+  });
+}
+
+document.getElementById('bmSelCancel').addEventListener('click', () => setBmSelecting(false));
+bmRenameBtn.addEventListener('click', () => { if(bmSelected.size === 1) openRename([...bmSelected][0], 'bmItem'); });
+bmMoveBtn.addEventListener('click', () => { if(bmSelected.size) openModal('move', [...bmSelected]); });
+bmDeleteBtn.addEventListener('click', () => {
+  const n = bmSelected.size;
+  if(!n || !confirm('Delete ' + n + (n === 1 ? ' bookmark' : ' bookmarks') + ' for everyone?')) return;
+  const upd = {};
+  bmSelected.forEach(id => { upd['bmItems/' + id] = null; });
+  db.ref().update(upd).then(() => { showToast('Deleted'); setBmSelecting(false); }).catch(dbError('Delete'));
+});
+
+// One dialog for "save to folder" (from chat) and "move to folder" (from a folder)
+function openModal(mode, ids){
+  modalMode = mode; modalIds = ids;
+  const n = ids.length;
+  modalHeading.textContent = mode === 'save' ? (n > 1 ? 'Bookmark ' + n + ' messages' : 'Bookmark this') : 'Move ' + n + (n > 1 ? ' bookmarks' : ' bookmark');
+  const src = mode === 'save' ? msgData : bmItems;
+  modalPreview.textContent = n > 1 ? n + (mode === 'save' ? ' messages' : ' bookmarks') + ' selected' : ((src[ids[0]] || {}).text || '');
+  modalNote.style.display = (mode === 'save' && n === 1) ? '' : 'none';
+  modalNote.value = '';
+  modalNewFolder.value = '';
+  modalFolder.innerHTML = '';
+  Object.keys(bmFolders).filter(f => mode !== 'move' || f !== openFolder)
+    .sort((a, b) => (bmFolders[a].name || '').localeCompare(bmFolders[b].name || ''))
+    .forEach(f => modalFolder.add(new Option(bmFolders[f].name, f)));
+  modalFolder.add(new Option('＋ New folder…', '__new__'));
+  modalFolder.selectedIndex = 0;
+  syncNewFolder();
+  modalOverlay.classList.add('show');
+}
+function syncNewFolder(){
+  const nw = modalFolder.value === '__new__';
+  modalNewFolder.style.display = nw ? '' : 'none';
+  if(nw) setTimeout(() => modalNewFolder.focus(), 50);
+}
+function closeModal(){ modalOverlay.classList.remove('show'); modalMode = null; }
+modalFolder.addEventListener('change', syncNewFolder);
+modalCancel.addEventListener('click', closeModal);
+modalSave.addEventListener('click', confirmModal);
+[modalNote, modalNewFolder].forEach(el => el.addEventListener('keydown', e => { if(e.key === 'Enter') confirmModal(); }));
+
+function confirmModal(){
+  if(!modalMode) return;
+  const TS = firebase.database.ServerValue.TIMESTAMP;
+  const upd = {};
+  let fid = modalFolder.value;
+  if(fid === '__new__'){
+    const name = modalNewFolder.value.trim();
+    if(!name){ modalNewFolder.focus(); return; }
+    fid = db.ref('bmFolders').push().key;
+    upd['bmFolders/' + fid] = { name: name, createdBy: myUid, createdAt: TS };
+  }
+  const mode = modalMode, ids = modalIds.slice();
+  let added = 0;
+  if(mode === 'save'){
+    ids.forEach(id => {
+      const m = msgData[id];
+      if(!m) return;
+      const dup = Object.keys(bmItems).some(k => bmItems[k].folderId === fid && bmItems[k].messageId === id);
+      if(dup) return;
+      upd['bmItems/' + db.ref('bmItems').push().key] = {
+        folderId: fid, messageId: id, text: m.text || '', name: m.name || '', ts: m.ts || 0,
+        note: ids.length === 1 ? modalNote.value.trim() : '', savedBy: myName, savedAt: TS
+      };
+      added++;
+    });
+    if(!added && ids.length){ closeModal(); showToast('Already in that folder'); return; }
+  } else {
+    ids.forEach(id => { upd['bmItems/' + id + '/folderId'] = fid; });
+  }
+  closeModal();
+  db.ref().update(upd).then(() => {
+    showToast(mode === 'save' ? (added + (added === 1 ? ' bookmarked' : ' bookmarked')) : 'Moved');
+    if(mode === 'save' && msgSelecting) setMsgSelecting(false);
+    if(mode === 'move') setBmSelecting(false);
+  }).catch(dbError(mode === 'save' ? 'Bookmark' : 'Move'));
+}
+
+function toggleBookmark(msgId, msg){
+  if(bookmarksByMsgId[msgId]){ showToast('Already bookmarked. Manage it in the Bookmarks tab.'); return; }
+  msgData[msgId] = msg;
+  openModal('save', [msgId]);
+}
+
+// Bookmarks used to be private per person: move any old ones into a shared folder
+function migrateOldBookmarks(){
+  db.ref('bookmarks/' + myUid).once('value').then(snap => {
+    const old = snap.val();
+    if(!old) return;
+    const TS = firebase.database.ServerValue.TIMESTAMP, fid = 'imported-' + myUid, upd = {};
+    upd['bmFolders/' + fid] = { name: 'Imported (' + myName + ')', createdBy: myUid, createdAt: TS };
+    Object.keys(old).forEach(k => {
+      const x = old[k];
+      upd['bmItems/' + k] = { folderId: fid, messageId: x.messageId || '', text: x.text || '', name: x.name === 'You' ? myName : (x.name || ''), ts: x.ts || 0, note: x.note || '', savedBy: myName, savedAt: x.savedAt || TS };
+    });
+    upd['bookmarks/' + myUid] = null;
+    return db.ref().update(upd);
+  }).catch(err => console.warn('Bookmark migration skipped', err));
 }
 
 // ---------- Chats: list, create, rename, archive ----------
@@ -1003,6 +1168,7 @@ function showTab(t){
   bookmarksViewEl.style.display = c ? 'none' : 'flex';
   if(!c) selecting = false;
   renderChats();
+  renderBookmarks();
 }
 tabChat.addEventListener('click', () => showTab('chats'));
 tabBookmarks.addEventListener('click', () => showTab('bookmarks'));
@@ -1094,27 +1260,46 @@ selArchive.addEventListener('click', () => {
 });
 
 // Rename / new chat share one small dialog
-function openRename(id){
+let renameMode = 'chat';
+function openRename(id, mode){
+  renameMode = mode || 'chat';
   renameTarget = id;
-  renameHeading.textContent = id ? 'Rename chat' : 'New chat';
-  renameInput.value = id ? (chatsCache[id] && chatsCache[id].name || '') : '';
-  renameInput.placeholder = id ? 'Chat name' : 'Name this chat (optional)';
+  const cfg = {
+    chat: [id ? 'Rename chat' : 'New chat', id ? ((chatsCache[id] || {}).name || '') : '', id ? 'Chat name' : 'Name this chat (optional)', 60],
+    bmItem: ['Rename bookmark', (bmItems[id] || {}).note || '', 'Title or note', 120],
+    folder: ['Rename folder', (bmFolders[id] || {}).name || '', 'Folder name', 60],
+    newFolder: ['New folder', '', 'Folder name', 60]
+  }[renameMode];
+  renameHeading.textContent = cfg[0];
+  renameInput.value = cfg[1];
+  renameInput.placeholder = cfg[2];
+  renameInput.maxLength = cfg[3];
   renameOverlay.classList.add('show');
   setTimeout(() => { renameInput.focus(); renameInput.select(); }, 50);
 }
 function closeRename(){ renameOverlay.classList.remove('show'); renameTarget = null; }
 function saveRename(){
-  const name = renameInput.value.trim();
-  const id = renameTarget;
-  if(id){
+  const name = renameInput.value.trim(), id = renameTarget, mode = renameMode;
+  const TS = firebase.database.ServerValue.TIMESTAMP;
+  if(mode === 'bmItem'){
+    closeRename();
+    db.ref('bmItems/' + id + '/note').set(name).then(() => setBmSelecting(false)).catch(dbError('Rename'));
+  } else if(mode === 'folder'){
+    if(!name) return;
+    closeRename();
+    db.ref('bmFolders/' + id + '/name').set(name).catch(dbError('Rename'));
+  } else if(mode === 'newFolder'){
+    if(!name) return;
+    closeRename();
+    db.ref('bmFolders').push({ name: name, createdBy: myUid, createdAt: TS }).catch(dbError('Create folder'));
+  } else if(id){
     if(!name) return;
     closeRename();
     db.ref('chats/' + id + '/name').set(name).catch(dbError('Rename'));
   } else {
     closeRename();
     const ref = db.ref('chats').push();
-    ref.set({ name: name || 'New chat', createdBy: myUid, createdAt: firebase.database.ServerValue.TIMESTAMP, lastTs: firebase.database.ServerValue.TIMESTAMP })
-      .catch(dbError('Create chat'));
+    ref.set({ name: name || 'New chat', createdBy: myUid, createdAt: TS, lastTs: TS }).catch(dbError('Create chat'));
     openChat(ref.key);
   }
 }
@@ -1176,6 +1361,11 @@ const msgSelectBtn = document.getElementById('msgSelectBtn');
 const msgSelBar = document.getElementById('msgSelBar');
 const msgSelCount = document.getElementById('msgSelCount');
 const msgSelArchive = document.getElementById('msgSelArchive');
+const msgSelBookmark = document.getElementById('msgSelBookmark');
+msgSelBookmark.addEventListener('click', () => {
+  if(!msgSelected.size) return;
+  openModal('save', [...msgSelected].sort((a, b) => ((msgData[a] || {}).ts || 0) - ((msgData[b] || {}).ts || 0)));
+});
 
 function applyMsgFilter(){
   let visible = 0, archivedCount = 0;
@@ -1196,6 +1386,7 @@ function applyMsgFilter(){
 
 function setMsgSelecting(on){
   msgSelecting = on;
+  msgAnchor = null;
   msgSelected.clear();
   messagesEl.classList.toggle('selecting', on);
   Object.keys(msgEls).forEach(id => msgEls[id].classList.remove('sel'));
@@ -1205,19 +1396,34 @@ function setMsgSelecting(on){
   msgSelArchive.textContent = showArchMsgs ? 'Unarchive' : 'Archive';
   msgSelCount.textContent = '0 selected';
   msgSelArchive.disabled = true;
+  msgSelBookmark.disabled = true;
 }
 
 // While selecting, a tap anywhere on a message toggles it (buttons/links inside are ignored)
+let msgAnchor = null; // last message clicked without Ctrl/Shift: start of the next range
 messagesEl.addEventListener('click', e => {
   if(!msgSelecting) return;
   const el = e.target.closest('.msg');
   if(!el) return;
   e.preventDefault(); e.stopPropagation();
   const id = el.dataset.id;
-  if(msgSelected.has(id)){ msgSelected.delete(id); el.classList.remove('sel'); }
-  else { msgSelected.add(id); el.classList.add('sel'); }
+  const rangeClick = (e.ctrlKey || e.metaKey || e.shiftKey) && msgAnchor && msgEls[msgAnchor] && msgAnchor !== id;
+  if(rangeClick){
+    // select everything between the anchor and this message (visible messages only), keeping what's already selected
+    const list = [...messagesEl.querySelectorAll('.msg')].filter(m => m.style.display !== 'none');
+    let i = list.indexOf(msgEls[msgAnchor]), j = list.indexOf(el);
+    if(i > -1 && j > -1){
+      if(i > j) [i, j] = [j, i];
+      for(let k = i; k <= j; k++){ msgSelected.add(list[k].dataset.id); list[k].classList.add('sel'); }
+    }
+  } else {
+    if(msgSelected.has(id)){ msgSelected.delete(id); el.classList.remove('sel'); }
+    else { msgSelected.add(id); el.classList.add('sel'); }
+    msgAnchor = id;
+  }
   msgSelCount.textContent = msgSelected.size + ' selected';
   msgSelArchive.disabled = msgSelected.size === 0;
+  msgSelBookmark.disabled = msgSelected.size === 0;
 }, true);
 
 msgSelectBtn.addEventListener('click', () => setMsgSelecting(!msgSelecting));
@@ -1259,13 +1465,9 @@ function startApp(){
     presenceCountEl.textContent = count === 1 ? '1 home' : count + ' home';
   });
 
-  db.ref('bookmarks/' + myUid).on('value', snap => {
-    const items = snap.val() || {};
-    bookmarksByMsgId = {};
-    Object.keys(items).forEach(key => { bookmarksByMsgId[items[key].messageId] = key; });
-    refreshAllBookmarkButtons();
-    renderBookmarksList(items);
-  });
+  db.ref('bmFolders').on('value', snap => { bmFolders = snap.val() || {}; renderBookmarks(); }, dbError('Load folders'));
+  db.ref('bmItems').on('value', snap => { bmItems = snap.val() || {}; rebuildBmIndex(); renderBookmarks(); }, dbError('Load bookmarks'));
+  migrateOldBookmarks();
 
   composer.addEventListener('submit', e => {
     e.preventDefault();
